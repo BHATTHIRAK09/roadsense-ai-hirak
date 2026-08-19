@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+data/*.db
+data/*.csv
+uploads/original/*
+uploads/analyzed/*
+!uploads/original/.gitkeep
+!uploads/analyzed/.gitkeep
+models/*.pt
+!models/README.txt

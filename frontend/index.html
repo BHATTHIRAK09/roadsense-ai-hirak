@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="AI-based road damage detection, GIS mapping and repair prioritization dashboard." />
+    <title>RoadSense AI | Road Damage Prioritization</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIINfQ3ynhMZSVWTBIopLw1LSVSqZT4h6f0=" crossorigin="" />
+    <link rel="stylesheet" href="/assets/styles.css" />
+  </head>
+  <body>
+    <div class="ambient ambient-one"></div>
+    <div class="ambient ambient-two"></div>
+
+    <header class="topbar">
+      <a class="brand" href="#overview" aria-label="RoadSense AI home">
+        <span class="brand-mark"><span></span></span>
+        <span><strong>RoadSense</strong><small>AI</small></span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a class="active" href="#overview">Overview</a>
+        <a href="#analyze">Analyze</a>
+        <a href="#map-section">GIS Map</a>
+        <a href="#reports">Reports</a>
+      </nav>
+      <div class="system-status"><i></i><span>System online</span></div>
+    </header>
+
+    <main>
+      <section id="overview" class="hero container">
+        <div class="hero-copy">
+          <div class="eyebrow"><span>SDG 11</span> Sustainable Cities & Smart Infrastructure</div>
+          <h1>Find road damage.<br /><em>Fix what matters first.</em></h1>
+          <p>Upload a road image, detect potholes and cracks, calculate a transparent repair-priority score, and map every report—without a mobile app or hardware.</p>
+          <div class="hero-actions">
+            <a class="button primary" href="#analyze">Analyze road image <span>→</span></a>
+            <a class="button ghost" href="#map-section">Open live map</a>
+          </div>
+          <div class="hero-meta">
+            <div><strong>OpenCV</strong><span>instant fallback</span></div>
+            <div><strong>YOLO-ready</strong><span>custom model support</span></div>
+            <div><strong>GIS</strong><span>location-based action</span></div>
+          </div>
+        </div>
+        <div class="hero-visual" aria-label="Road inspection visualization">
+          <div class="scan-grid"></div>
+          <div class="road-scene">
+            <div class="road-line left"></div><div class="road-line right"></div>
+            <div class="damage-hole"><span>0.94</span></div>
+            <div class="detection-box"><b>POTHOLE</b><small>HIGH SEVERITY</small></div>
+          </div>
+          <div class="live-chip"><i></i> AI inspection active</div>
+          <div class="score-orbit"><span>84</span><small>Priority</small></div>
+        </div>
+      </section>
+
+      <section class="stats-wrap container" aria-label="System statistics">
+        <article class="stat-card featured">
+          <span class="stat-icon">◎</span>
+          <div><small>Total reports</small><strong id="stat-total">—</strong><p>Mapped inspections</p></div>
+        </article>
+        <article class="stat-card">
+          <span class="stat-icon alert">!</span>
+          <div><small>Urgent repairs</small><strong id="stat-urgent">—</strong><p>Needs immediate action</p></div>
+        </article>
+        <article class="stat-card">
+          <span class="stat-icon progress">↗</span>
+          <div><small>In progress</small><strong id="stat-progress">—</strong><p>Repair work started</p></div>
+        </article>
+        <article class="stat-card">
+          <span class="stat-icon done">✓</span>
+          <div><small>Repaired</small><strong id="stat-repaired">—</strong><p>Issues resolved</p></div>
+        </article>
+      </section>
+
+      <section id="analyze" class="section container">
+        <div class="section-heading">
+          <div><span class="kicker">01 / ANALYZE</span><h2>Turn one road image into an action plan.</h2></div>
+          <p>The system validates the image, finds visible damage, estimates severity, then combines it with traffic density.</p>
+        </div>
+
+        <div class="analyze-grid">
+          <form id="analysis-form" class="upload-panel">
+            <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Upload a road image">
+              <input id="image-input" name="image" type="file" accept="image/jpeg,image/png,image/webp" hidden required />
+              <img id="image-preview" alt="Selected road preview" hidden />
+              <div id="drop-copy" class="drop-copy">
+                <span class="upload-icon">↑</span>
+                <h3>Drop a road image here</h3>
+                <p>or click to browse • JPG, PNG, WEBP • max 12 MB</p>
+                <button class="button soft" type="button">Choose image</button>
+              </div>
+              <button id="remove-image" class="remove-image" type="button" hidden aria-label="Remove image">×</button>
+            </div>
+
+            <div class="field-row">
+              <label class="field wide">
+                <span>Road / location name</span>
+                <input id="road-name" name="road_name" type="text" placeholder="e.g. SG Highway, Ahmedabad" maxlength="120" required />
+              </label>
+              <label class="field">
+                <span>Traffic density</span>
+                <select id="traffic-density" name="traffic_density" required>
+                  <option value="3">Low — 3/10</option>
+                  <option value="6" selected>Medium — 6/10</option>
+                  <option value="9">High — 9/10</option>
+                  <option value="10">Very high — 10/10</option>
+                </select>
+              </label>
+            </div>
+            <div class="field-row coordinates">
+              <label class="field"><span>Latitude</span><input id="latitude" name="latitude" type="number" step="any" value="23.0225" required /></label>
+              <label class="field"><span>Longitude</span><input id="longitude" name="longitude" type="number" step="any" value="72.5714" required /></label>
+              <button id="use-location" class="location-button" type="button" title="Use current location">⌖ <span>Use my location</span></button>
+            </div>
+            <button id="analyze-button" class="button primary full" type="submit"><span class="button-label">Run AI analysis</span><span class="loader" hidden></span></button>
+            <p class="privacy-note">Image data stays inside your project server. No external AI API is required.</p>
+          </form>
+
+          <aside class="logic-panel">
+            <span class="kicker">TRANSPARENT SCORING</span>
+            <h3>Every priority score is explainable.</h3>
+            <div class="formula">
+              <div><strong>70%</strong><span>Damage severity</span><small>area + confidence + count</small></div>
+              <b>+</b>
+              <div><strong>30%</strong><span>Traffic impact</span><small>manual scale from 1–10</small></div>
+            </div>
+            <div class="logic-steps">
+              <div><i>1</i><span><strong>Detect</strong><small>Potholes and surface cracks</small></span></div>
+              <div><i>2</i><span><strong>Measure</strong><small>Damage area and confidence</small></span></div>
+              <div><i>3</i><span><strong>Prioritize</strong><small>Urgent, High, Medium, or Low</small></span></div>
+              <div><i>4</i><span><strong>Track</strong><small>Pending → In Progress → Repaired</small></span></div>
+            </div>
+            <div class="model-note"><i></i><span><strong id="model-mode">Checking model…</strong><small id="model-description">Connecting to analysis engine</small></span></div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="result-section" class="section container result-section" hidden>
+        <div class="section-heading compact">
+          <div><span class="kicker">LATEST RESULT</span><h2>Analysis complete.</h2></div>
+          <button id="close-result" class="text-button" type="button">Clear result ×</button>
+        </div>
+        <div class="result-grid">
+          <div class="result-image-wrap"><img id="result-image" alt="AI analyzed road with damage bounding boxes" /></div>
+          <div class="result-summary">
+            <div class="priority-gauge"><div id="gauge-ring"><span id="result-priority">0</span><small>Priority</small></div><div><span id="result-priority-label" class="severity-pill">—</span><h3 id="result-road">Road report</h3><p id="result-id">—</p></div></div>
+            <div class="metric-grid">
+              <div><small>Damage severity</small><strong id="result-severity">—</strong></div>
+              <div><small>Detections</small><strong id="result-count">—</strong></div>
+              <div><small>Damage area</small><strong id="result-area">—</strong></div>
+              <div><small>Confidence</small><strong id="result-confidence">—</strong></div>
+            </div>
+            <div class="result-detail"><span>Analysis engine</span><strong id="result-engine">—</strong></div>
+            <div class="result-detail"><span>Recommended action</span><strong id="result-action">—</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="map-section" class="section map-section">
+        <div class="container">
+          <div class="section-heading">
+            <div><span class="kicker">02 / GIS MAP</span><h2>See where repair teams should act first.</h2></div>
+            <div class="map-legend"><span><i class="urgent-dot"></i>Urgent</span><span><i class="high-dot"></i>High</span><span><i class="medium-dot"></i>Medium</span><span><i class="low-dot"></i>Low</span></div>
+          </div>
+          <div class="map-shell">
+            <div id="map"></div>
+            <button id="refresh-map" class="refresh-map" type="button">↻ Refresh map</button>
+            <div id="map-fallback" class="map-fallback" hidden>Map tiles need an internet connection. Report locations are still available in the table below.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="reports" class="section container">
+        <div class="section-heading reports-heading">
+          <div><span class="kicker">03 / REPAIR QUEUE</span><h2>Priority-ranked road reports.</h2></div>
+          <div class="report-actions">
+            <select id="status-filter" aria-label="Filter reports by repair status"><option>All</option><option>Pending</option><option>In Progress</option><option>Repaired</option></select>
+            <a class="button ghost small" href="/api/export.csv">Export CSV ↓</a>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Priority</th><th>Road</th><th>Damage</th><th>Traffic</th><th>Detected</th><th>Status</th></tr></thead>
+            <tbody id="report-body"><tr><td colspan="6" class="loading-row">Loading reports…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="method container">
+        <div><span class="kicker">PBL-I • GROUP-63 • CSE-O</span><h2>Built for safer, smarter and more accountable road maintenance.</h2></div>
+        <p>Project Guide: <strong>Mr. Bhavesh Berani</strong><br />Department of Computer Science Engineering<br />Silver Oak University</p>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="/assets/app.js"></script>
+  </body>
+</html>
